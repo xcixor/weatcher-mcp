@@ -1,0 +1,37 @@
+version: "3.8"
+
+services:
+  mcp-server:
+    build: .
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - LOG_LEVEL=INFO
+      - OPENWEATHERMAP_API_KEY=${OPENWEATHERMAP_API_KEY}
+    env_file:
+      - .env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/sse"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  mcp-inspector:
+    image: node:18-alpine
+    working_dir: /app
+    ports:
+      - "5173:5173"
+      - "3000:3000"
+    volumes:
+      - ./inspector:/app
+    command: sh -c "npm install && npm run dev:inspector"
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+    environment:
+      - CLIENT_PORT=5173
+      - SERVER_PORT=3000
+    restart: unless-stopped
